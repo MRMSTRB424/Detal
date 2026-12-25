@@ -1,4 +1,4 @@
-"""ДетальНайти — одностраничный Flask MVP без хранения заявок.
+"""ДетальНайти — одностраничный Flask MVP.
 Локально: python -m pip install "Flask>=3.1,<4" && python app.py
 Render: Build: pip install "Flask>=3.1,<4" "gunicorn>=23,<27"
         Start: gunicorn --bind 0.0.0.0:$PORT app:app
@@ -10,7 +10,6 @@ from flask import Flask, redirect, render_template_string, request, url_for
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
 
-# key, label, max length; validated on the server as well as in the browser.
 LIMITS = {
     "name": 80, "phone": 40, "email": 254, "vin": 17,
     "article": 100, "make": 80, "model": 80, "year": 4, "part_vin": 500, "part_article": 500, "part_car": 500,
@@ -153,7 +152,6 @@ def validate(values, mode):
             errors[key] = "Заполните это поле."
     phone = values.get("phone", "").strip()
     phone_digits = re.sub(r"\D", "", phone)
-    # Принимаем российский номер в формате +7, 7 или 8 и приводим к +7.
     national_digits = phone_digits[1:] if phone_digits.startswith(("7", "8")) else phone_digits
     if len(national_digits) != 10 or not national_digits.isdigit():
         errors["phone"] = "Введите корректный российский номер: +7 (900) 123-45-67."
@@ -177,7 +175,6 @@ def home():
         values = {key: request.form.get(key, "").strip() for key in LIMITS}
         mode, errors = validate(values, request.form.get("mode", ""))
         if not errors:
-            # No data is stored or sent; only a clean demo confirmation is shown.
             return redirect(url_for("home", sent="1", _anchor="request"), code=303)
     sent = request.method == "GET" and request.args.get("sent") == "1"
     return render_template_string(PAGE, values=values, errors=errors, mode=mode,
